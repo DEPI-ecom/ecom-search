@@ -1,23 +1,25 @@
 name: CI
+
 on:
   push:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
-    env:
-      NODE_ENV: test
-      CATALOG_SERVICE_URL: http://localhost:3002
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - name: Install
-        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          cache: npm
+      - run: npm ci
       - run: npm test
       - name: Build image
-        if: hashFiles('Dockerfile') != ''
-        run: docker build -t ecom-search:ci .
+        run: |
+          NAME="${GITHUB_REPOSITORY#*/}"
+          docker build -t "${NAME,,}:ci" .
